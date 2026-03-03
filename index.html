@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WileyPLUS · my access</title>
+    <!-- Fonts & Icons (WileyPLUS standard) -->
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700|Lato:400,700|Roboto+Slab|Source+Serif+Pro&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
+    <!-- Firebase SDK (8.x.x) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <style>
+        /* ----- GLOBAL RESETS (WileyPLUS theme) ----- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :focus { outline: none; }
+        a, a:active, a:hover, a:visited, body a { -webkit-text-decoration-line: underline; text-decoration-line: underline; }
+        ol, ul { list-style: none; }
+        a { color: #0056b6; outline: none; }
+        a:focus { border: none; outline: 2px solid #0056b6; outline-offset: 2px; box-shadow: 0 0 20px #e3e7eb; }
+        body { font-family: 'Open Sans', Arial, sans-serif; background: #f4f7fc; min-height: 100vh; display: flex; flex-direction: column; margin: 0; }
+        
+        /* ----- WHITE/BLUE HEADER (exact requested) ----- */
+        .header__logo-link {
+            font-family: 'Open Sans', sans-serif;
+            font-weight: 800;
+            font-size: 30px;
+            color: #FFFFFF;
+            background-color: #0056b6;
+            text-decoration: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 0 40px 40px 0;
+            display: inline-block;
+            box-shadow: 0 4px 12px rgba(0,86,182,0.3);
+            letter-spacing: 0.5px;
+            border: none;
+            transition: background 0.15s;
+        }
+        .header__logo-link:hover {
+            background-color: #003d8c;
+            color: #fff;
+            text-decoration: none;
+        }
+        .header__logo-link:focus {
+            outline: 2px solid #ffd905;
+            outline-offset: 3px;
+        }
+        .wiley-header {
+            width: 100%;
+            background: transparent;
+            padding: 28px 24px 16px 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ----- FORM CARD (white panel) ----- */
+        .form-card {
+            background: white;
+            max-width: 600px;
+            width: 100%;
+            border-radius: 24px;
+            box-shadow: 0 25px 45px -12px rgba(0,45,90,0.25);
+            overflow: hidden;
+            margin: 0 auto 40px auto;
+            border: 1px solid #e9edf4;
+        }
+        .form-body {
+            padding: 2rem 2.2rem 2.5rem 2.2rem;
+        }
+        .intro {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 2.2rem;
+            background: #f0f5ff;
+            padding: 0.9rem 1.2rem;
+            border-radius: 60px;
+            color: #003d6b;
+            font-weight: 600;
+            font-size: 1rem;
+            border: 1px solid #cddcf0;
+        }
+        .intro i {
+            background: #0056b6;
+            color: white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .w-form-group { margin-bottom: 1.8rem; }
+        .field label, .w-form-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #003d6b;
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.2px;
+        }
+        label i { color: #0056b6; font-size: 1rem; width: 20px; }
+        .w-form-control {
+            display: block;
+            width: 100%;
+            padding: 0.75rem 1rem;
+            font-size: 15px;
+            height: 52px;
+            line-height: 1.5;
+            color: #1f2f40;
+            background-color: #fff;
+            border: 1.5px solid #d9e2ef;
+            border-radius: 12px;
+            transition: border 0.15s, box-shadow 0.15s;
+            font-family: 'Open Sans', Arial, sans-serif;
+        }
+        .w-form-control:focus {
+            border: 1.5px solid #0056b6;
+            box-shadow: 0 0 0 4px rgba(0,86,182,0.08);
+            outline: none;
+        }
+        .w-form-control::placeholder {
+            font-style: italic;
+            font-weight: 400;
+            font-size: 15px;
+            color: #8a9cb0;
+            font-family: 'Open Sans', Arial, sans-serif;
+            opacity: 1;
+        }
+
+        /* mobile row with country code */
+        .mobile-row { display: flex; gap: 12px; }
+        .mobile-row select {
+            width: 115px;
+            flex-shrink: 0;
+            background-color: #f4f9ff;
+            border: 1.5px solid #d9e2ef;
+            border-radius: 12px;
+            height: 52px;
+            padding: 0 0.75rem;
+            font-weight: 500;
+            font-family: 'Open Sans', Arial, sans-serif;
+            color: #003d6b;
+        }
+        .mobile-row select:focus { border-color: #0056b6; outline: none; }
+
+        /* ----- PRODUCT LIST (replaces course chips) ----- */
+        .product-list {
+            margin: 1rem 0 1.8rem 0;
+            border-radius: 16px;
+            background: #f8fafd;
+            padding: 0.5rem 0;
+            border: 1px solid #dde5f0;
+        }
+        .product-item {
+            padding: 1.2rem 1.2rem;
+            border-bottom: 1px solid #e2eaf3;
+        }
+        .product-item:last-child { border-bottom: none; }
+        .product-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #003d6b;
+            margin-bottom: 0.25rem;
+            line-height: 1.4;
+        }
+        .product-authors {
+            font-size: 0.9rem;
+            color: #2a4f6e;
+            font-style: italic;
+            margin: 0.25rem 0 0.5rem 0;
+        }
+        .access-badge {
+            display: inline-block;
+            background: #eaecf0;
+            padding: 0.4rem 1rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #5b2e2e;
+            background: #ffe6e6;
+            border-left: 4px solid #b22222;
+        }
+        .access-badge i { margin-right: 6px; color: #b22222; }
+
+        /* checkbox */
+        .checkbox-container {
+            display: block;
+            position: relative;
+            padding-left: 32px;
+            margin: 1.8rem 0 2rem 0;
+            cursor: pointer;
+            font-size: 15px;
+            user-select: none;
+        }
+        .checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .checkbox-checkmark {
+            position: absolute;
+            top: 2px;
+            left: 0;
+            height: 20px;
+            width: 20px;
+            background-color: #fff;
+            border: 2px solid #b3c9e0;
+            border-radius: 6px;
+        }
+        .checkbox-container:hover input ~ .checkbox-checkmark { background-color: #e6f0ff; }
+        .checkbox-container input:checked ~ .checkbox-checkmark {
+            border: 2px solid #0056b6;
+            background-color: #fff;
+        }
+        .checkbox-checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+        .checkbox-container input:checked ~ .checkbox-checkmark:after { display: block; }
+        .checkbox-container .checkbox-checkmark:after {
+            left: 6px;
+            top: 2px;
+            width: 5px;
+            height: 10px;
+            border: solid #0056b6;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        /* primary button – blue */
+        .btn-primary {
+            width: 100%;
+            background: #0056b6;
+            border: none;
+            color: white;
+            font-weight: 700;
+            font-size: 1.2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            box-shadow: 0 10px 22px rgba(0,86,182,0.3);
+            border: 1px solid #003d8c;
+            transition: background 0.2s;
+            font-family: 'Open Sans', Arial, sans-serif;
+        }
+        .btn-primary:hover { background: #003d8c; }
+        .btn-primary:focus {
+            outline: 2px solid #ffd905;
+            outline-offset: 3px;
+        }
+        .btn-primary i { font-size: 1.2rem; }
+
+        .footer-note {
+            margin-top: 2rem;
+            font-size: 0.8rem;
+            color: #5f7d9c;
+            text-align: center;
+            border-top: 1px dashed #c9d8ea;
+            padding-top: 1.5rem;
+        }
+        .footer-note i { color: #0056b6; margin-right: 5px; }
+
+        .status-msg {
+            margin: 1rem 0 0.5rem;
+            padding: 0.8rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: center;
+            display: none;
+        }
+        .status-msg.success { background: #e2f0e8; color: #0a5e3e; display: block; }
+        .status-msg.error { background: #ffe2e2; color: #b02a2a; display: block; }
+        .mt-2 { margin-top: 0.75rem; }
+    </style>
+</head>
+<body>
+    <!-- white/blue header: exact link with class and testid -->
+    <div class="wiley-header">
+        <a class="header__logo-link" data-testid="wileyplus-logo_link" href="#/">WileyPLUS</a>
+    </div>
+
+    <!-- main content: centered card -->
+    <div style="flex:1; display: flex; align-items: flex-start; justify-content: center; padding: 0 20px 30px;">
+        <div class="form-card">
+            <div class="form-body">
+                <div class="intro">
+                    <i class="fa fa-book"></i> 
+                    <span>your access records · share contact details for renewal</span>
+                </div>
+
+                <form id="accessForm" onsubmit="return false;">
+                    <!-- full name -->
+                    <div class="w-form-group">
+                        <label><i class="fa fa-user-circle"></i> full name</label>
+                        <input type="text" class="w-form-control" id="fullName" placeholder="e.g., Taylor Chen" required autocomplete="name">
+                    </div>
+
+                    <!-- email address -->
+                    <div class="w-form-group">
+                        <label><i class="fa fa-envelope"></i> email address</label>
+                        <input type="email" class="w-form-control" id="email" placeholder="taylor.chen@example.edu" required autocomplete="email">
+                    </div>
+
+                    <!-- mobile with country code -->
+                    <div class="w-form-group">
+                        <label><i class="fa fa-phone-alt"></i> mobile number</label>
+                        <div class="mobile-row">
+                            <select id="countryCode" class="w-form-control" style="width:115px; padding:0.75rem 0.5rem;">
+                                <option value="+1">🇺🇸 +1</option>
+                                <option value="+44">🇬🇧 +44</option>
+                                <option value="+61">🇦🇺 +61</option>
+                                <option value="+91" selected>🇮🇳 +91</option>
+                                <option value="+81">🇯🇵 +81</option>
+                                <option value="+52">🇲🇽 +52</option>
+                            </select>
+                            <input type="tel" class="w-form-control" id="mobile" placeholder="98765 43210" required autocomplete="tel-national">
+                        </div>
+                    </div>
+
+                    <!-- **** PRODUCT SECTION (two specific textbooks, no chips) **** -->
+                    <div class="w-form-group">
+                        <label><i class="fa fa-history"></i> expired access (notified)</label>
+                        <div class="product-list" id="productList">
+                            <!-- first product -->
+                            <div class="product-item">
+                                <div class="product-title">Principles of Anatomy and Physiology</div>
+                                <div class="product-authors">Gerard J. Tortora, Bryan H. Derrickson</div>
+                                <span class="access-badge"><i class="fa fa-clock-o"></i> Access ended December 31, 2018</span>
+                            </div>
+                            <!-- second product -->
+                            <div class="product-item">
+                                <div class="product-title">Principles of Anatomy and Physiology</div>
+                                <div class="product-authors">Gerard J. Tortora, Bryan H. Derrickson</div>
+                                <span class="access-badge"><i class="fa fa-clock-o"></i> Access ended December 31, 2023</span>
+                            </div>
+                        </div>
+                        <!-- we keep a hidden field to store product identifiers (optional) -->
+                        <input type="hidden" id="selectedProducts" value="anatomy_2018,anatomy_2023">
+                    </div>
+
+                    <!-- consent checkbox -->
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="consentCheckbox" checked required>
+                        <span class="checkbox-checkmark"></span>
+                        <span style="color:#003d6b; font-weight:500;">
+                            <i class="fa fa-mobile" style="color:#0056b6; margin-right:8px;"></i> 
+                            I agree to receive renewal alerts & updates via SMS/email
+                        </span>
+                    </div>
+
+                    <!-- submit button -->
+                    <button type="submit" class="btn-primary" id="submitBtn">
+                        <i class="fa fa-paper-plane"></i> request renewal information
+                    </button>
+
+                    <!-- status message -->
+                    <div id="statusMsg" class="status-msg"></div>
+
+                    <div class="footer-note">
+                        <i class="fa fa-shield"></i> WileyPLUS · data stored in Firestore
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ----- FIREBASE INIT (provided config) -----
+        const firebaseConfig = {
+            apiKey: "AIzaSyCaOAPVdx7YyJcSWCi2vroflnUFlahY-Zw",
+            authDomain: "newproject-1456d.firebaseapp.com",
+            projectId: "newproject-1456d",
+            storageBucket: "newproject-1456d.firebasestorage.app",
+            messagingSenderId: "15905660217",
+            appId: "1:15905660217:web:c9703b335267663f919ce8",
+            measurementId: "G-0L84WXSK7W"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        // Firestore rules: allow read/write if true (as specified)
+
+        // ----- FORM SUBMISSION to Firestore -----
+        const form = document.getElementById('accessForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusDiv = document.getElementById('statusMsg');
+
+        // optionally attach product info
+        const productHidden = document.getElementById('selectedProducts');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // gather data
+            const name = document.getElementById('fullName').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const countryCode = document.getElementById('countryCode').value;
+            const mobile = document.getElementById('mobile').value.trim();
+            const consent = document.getElementById('consentCheckbox').checked;
+
+            // simple validation
+            if (!name || !email || !mobile) {
+                statusDiv.className = 'status-msg error';
+                statusDiv.innerText = '❓ Please fill in name, email and mobile.';
+                return;
+            }
+            if (!consent) {
+                statusDiv.className = 'status-msg error';
+                statusDiv.innerText = '📲 You must agree to receive updates.';
+                return;
+            }
+
+            // prepare data object
+            const fullMobile = `${countryCode} ${mobile}`;
+            
+            // we also store the product information as a readable array
+            const products = [
+                "Principles of Anatomy and Physiology (Tortora, Derrickson) - expired 2018",
+                "Principles of Anatomy and Physiology (Tortora, Derrickson) - expired 2023"
+            ];
+
+            const formData = {
+                fullName: name,
+                email: email,
+                mobile: fullMobile,
+                products: products,           // store the two textbooks
+                productIds: productHidden.value.split(','),
+                consentGiven: true,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            // disable button during submission
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'sending ...';
+            statusDiv.className = 'status-msg';
+
+            try {
+                // add document to "accessRenewalRequests" collection
+                const docRef = await db.collection('accessRenewalRequests').add(formData);
+                console.log('Document written with ID: ', docRef.id);
+                statusDiv.className = 'status-msg success';
+                statusDiv.innerText = `✅ Thank you! Your request has been saved (ref: ${docRef.id.slice(0,6)}).`;
+                // optionally reset form
+                form.reset();
+                // re-check consent (default)
+                document.getElementById('consentCheckbox').checked = true;
+                // product list remains visible, no need to reset
+            } catch (error) {
+                console.error('Error adding document: ', error);
+                statusDiv.className = 'status-msg error';
+                statusDiv.innerText = '❌ Error saving data. Check console or Firestore rules.';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa fa-paper-plane"></i> request renewal information';
+            }
+        });
+    </script>
+    <!-- Firestore rules reminder (active in your console)
+      rules_version = '2';
+      service cloud.firestore {
+        match /databases/{database}/documents {
+          match /{document=**} {
+            allow read, write: if true;
+          }
+        }
+      }
+    -->
+</body>
+</html>
